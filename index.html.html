@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מבחן הדחיינות שלי</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#202938;background:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 14px;line-height:1.55}
+main{max-width:760px;margin:auto;background:white;border-radius:20px;padding:clamp(18px,4vw,34px);box-shadow:0 8px 30px #1c2b3a12}
+h1{font-size:clamp(26px,5vw,36px);margin:0 0 5px}
+.sub{color:#657184;margin:0 0 22px}
+.intro{background:#f0f5f8;padding:15px 17px;border-radius:13px;margin-bottom:22px}
+.progress-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#596579;margin-bottom:8px}
+.track{height:9px;background:#e8edf1;border-radius:20px;overflow:hidden}
+.fill{height:100%;width:0;background:#269a76;transition:width .2s}
+.question{padding:19px 0;border-bottom:1px solid #e9edf0}
+.question:last-of-type{border-bottom:0}
+.qtext{font-weight:700;margin-bottom:13px}
+.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.choice{border:1px solid #cbd4dc;background:white;border-radius:10px;padding:10px 4px;cursor:pointer;font-size:17px}
+.choice small{display:block;font-size:10px;color:#687487;margin-top:3px}
+.choice[aria-pressed=true]{background:#e7f3ef;border:2px solid #269a76;color:#176b50;font-weight:bold}
+button:focus-visible{outline:3px solid #6aa8e8;outline-offset:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.primary,.secondary{border:0;border-radius:11px;padding:13px 20px;font-size:16px;cursor:pointer}
+.primary{background:#236f5b;color:white;flex:1}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#eef1f4;color:#273444}
+.note{font-size:13px;color:#6b7280;margin-top:18px}
+#results{display:none;margin-top:25px;border-top:1px solid #e5e9ed;padding-top:24px}
+.scorebox{background:#f0f5f8;border-radius:15px;padding:18px;margin:15px 0}
+.bigscore{font-size:40px;font-weight:700;line-height:1.1}
+.profile{margin:17px 0}
+.profiletop{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.bar{height:9px;background:#e9edf0;border-radius:20px;overflow:hidden;margin:7px 0}
+.bar>span{display:block;height:100%;background:#438fbb}
+.tag{display:inline-block;background:#e7f3ef;color:#176b50;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:bold}
+.reflection{background:#fbf7ed;border-radius:14px;padding:16px;margin-top:20px}
+.reflection li{margin:8px 0}
+@media(max-width:420px){body{padding:10px}.choice{font-size:16px}.choice small{font-size:9px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>מבחן הדחיינות שלי</h1>
+  <p class="sub">עד כמה אני דוחה דברים, ומה עומד מאחורי זה?</p>
+  <div class="intro">
+    כולנו דוחים לפעמים דברים שאנחנו צריכים לעשות. אבל האם זו חוסר חשק, פחד מכישלון, הסחות דעת או משהו אחר?
+    <br><b>איך עונים?</b> לכל משפט בחרו מספר מ־1 עד 5: 1 – בכלל לא נכון לגביי; 5 – נכון מאוד לגביי. ענו בכנות. אין כאן תשובות נכונות או לא נכונות.
+  </div>
+  <div class="progress-head"><b>ההתקדמות שלי</b><span id="progressText">0 מתוך 12</span></div>
+  <div class="track"><div class="fill" id="progressFill"></div></div>
+  <form id="quiz">
+    <div id="questions"></div>
+    <div class="actions">
+      <button class="primary" id="submit" type="submit" disabled>חשפו את התוצאות שלי</button>
+      <button class="secondary" type="button" id="reset">איפוס</button>
+    </div>
+  </form>
+  <section id="results" aria-live="polite"></section>
+  <p class="note">השאלון נועד להתבוננות אישית במסגרת השיעור ואינו כלי אבחון פסיכולוגי. התשובות נשארות בדפדפן ואינן נשלחות למורה או נשמרות באתר.</p>
+</main>
+<script>
+const questions = [
+["כשאני מקבל משימה גדולה, אני בדרך כלל מתחיל לעבוד עליה רק כשאין לי ברירה.","start"],
+["אני מוצא את עצמי עושה דברים הרבה פחות חשובים במקום את מה שאני באמת צריך לעשות.","distraction"],
+["אני אומר לעצמי שוב ושוב: מחר אתחיל ברצינות.","start"],
+["לפעמים אני לא מתחיל משהו כי אני חושש שלא אצליח לעשות אותו מספיק טוב.","fear"],
+["אני עובד הכי טוב כשאני בלחץ של הרגע האחרון.","start"],
+["כשיש לי משימה שאני לא אוהב, אני מצליח למצוא כמעט כל תירוץ כדי לא לעשות אותה.","avoid"],
+["אני מבזבז זמן על תכנון, אבל מתקשה לעבור לביצוע.","start"],
+["אני מתחיל ללמוד למבחן רק כשאני כבר מרגיש שהזמן אוזל.","start"],
+["כשאני לא מבין משהו מיד, לפעמים אני פשוט מוותר וממשיך הלאה.","fear"],
+["הטלפון שלי מצליח לגרום לי לשכוח לגמרי מהתכוונתי לעשות.","distraction"],
+["אני יודע בדיוק מה אני צריך לעשות, אבל מתקשה להביא את עצמי לעשות את זה.","avoid"],
+["אם אני לא יכול לעשות משהו כמו שצריך, לפעמים אני מעדיף לא להתחיל בכלל.","fear"]
+];
+const profiles = [
+{key:"start",name:"דחיית התחלה",desc:"אתם יודעים מה צריך לעשות, אבל מתקשים להתחיל. לפעמים אתם מחכים לרגע הנכון, למצב הרוח המתאים או ללחץ של הרגע האחרון."},
+{key:"distraction",name:"הסחות דעת",desc:"אתם מתקשים להתרכז כשיש סביבכם דברים מעניינים יותר. הטלפון, החברים וכל דבר אחר מצליחים למשוך אתכם בקלות."},
+{key:"fear",name:"חשש מכישלון",desc:"לפעמים אתם נמנעים מלהתחיל כי אתם חוששים לטעות או לא לעמוד בציפיות. אם אי אפשר לעשות משהו מושלם, אולי עדיף לא לנסות."},
+{key:"avoid",name:"הימנעות ממשימות לא נעימות",desc:"כשמשהו קשה, משעמם או דורש מאמץ, אתם מעדיפים לא להתמודד איתו כרגע."}
+];
+const answers = {};
+const qRoot=document.getElementById("questions");
+questions.forEach((q,i)=>{
+ const section=document.createElement("section"); section.className="question";
+ const title=document.createElement("div"); title.className="qtext"; title.textContent=(i+1)+". "+q[0]; section.appendChild(title);
+ const choices=document.createElement("div"); choices.className="choices";
+ [1,2,3,4,5].forEach(n=>{
+  const b=document.createElement("button"); b.type="button"; b.className="choice"; b.setAttribute("aria-pressed","false");
+  b.innerHTML=n+(n===1?'<small>בכלל לא</small>':n===5?'<small>נכון מאוד</small>':'');
+  b.addEventListener("click",()=>{
+   answers[i]=n;
+   [...choices.children].forEach(x=>x.setAttribute("aria-pressed","false"));
+   b.setAttribute("aria-pressed","true");
+   updateProgress();
+  });
+  choices.appendChild(b);
+ });
+ section.appendChild(choices);qRoot.appendChild(section);
+});
+function updateProgress(){
+ const count=Object.keys(answers).length;
+ document.getElementById("progressText").textContent=count+" מתוך 12";
+ document.getElementById("progressFill").style.width=(count/12*100)+"%";
+ document.getElementById("submit").disabled=count!==12;
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.getElementById("quiz").addEventListener("submit",e=>{
+ e.preventDefault(); if(Object.keys(answers).length!==12)return;
+ const total=Object.values(answers).reduce((a,b)=>a+b,0);
+ let level,desc;
+ if(total<=23){level="דחיינות נמוכה";desc="בדרך כלל אתם מצליחים להתארגן ולהתחיל משימות בזמן. גם אתם דוחים לפעמים, אבל נראה שאתם מצליחים לשלוט בזה."}
+ else if(total<=35){level="דחיינות מדי פעם";desc="יש משימות שאתם דוחים, בעיקר כשהן משעממות, קשות או פחות מעניינות."}
+ else if(total<=47){level="דחיינות משמעותית";desc="נראה שהדחיינות משפיעה על ההתנהלות שלכם ועלולה ליצור לחץ מיותר."}
+ else{level="אלופי הדחיינות";desc="נראה שהדחיינות תופסת אצלכם מקום משמעותי. כדאי לבדוק מה עומד מאחוריה ואיזה שינוי קטן יכול לעזור."}
+ const scores=profiles.map(p=>{
+  const vals=questions.map((q,i)=>q[1]===p.key?answers[i]:null).filter(v=>v!==null);
+  return {...p,avg:vals.reduce((a,b)=>a+b,0)/vals.length};
+ });
+ const max=Math.max(...scores.map(p=>p.avg));
+ const top=scores.filter(p=>Math.abs(p.avg-max)<0.001);
+ let out=`<h2>התוצאות שלי</h2><div class="scorebox"><div>הציון הכללי שלי</div><div class="bigscore">${total} <span style="font-size:18px;font-weight:400">מתוך 60</span></div><h3>${level}</h3><p>${desc}</p></div>`;
+ out+="<h3>מה גורם לי לדחות דברים?</h3><p>הממוצע בכל תחום הוא בין 1 ל־5. התחום עם הממוצע הגבוה ביותר הוא הפרופיל הבולט שלך.</p>";
+ scores.forEach(p=>{out+=`<div class="profile"><div class="profiletop"><span>${escapeHTML(p.name)}</span><span>${p.avg.toFixed(1)} / 5</span></div><div class="bar"><span style="width:${p.avg/5*100}%"></span></div><p>${escapeHTML(p.desc)}</p></div>`});
+ out+=`<div class="scorebox"><span class="tag">הפרופיל הבולט שלי</span><h3>${top.map(p=>escapeHTML(p.name)).join(" + ")}</h3><p>${top.map(p=>escapeHTML(p.desc)).join(" ")}</p></div>`;
+ out+=`<div class="reflection"><h3>רגע של מחשבה</h3><ol><li>האם התוצאה הפתיעה אותי? למה?</li><li>מה אני מפסיד בגלל הדחיינות שלי?</li><li>מהו צעד קטן אחד שאני יכול לעשות כבר השבוע כדי לשנות את ההרגל הזה?</li></ol></div>`;
+ const results=document.getElementById("results");results.innerHTML=out;results.style.display="block";results.scrollIntoView({behavior:"smooth"});
+});
+document.getElementById("reset").addEventListener("click",()=>{
+ Object.keys(answers).forEach(k=>delete answers[k]);
+ document.querySelectorAll(".choice").forEach(b=>b.setAttribute("aria-pressed","false"));
+ document.getElementById("results").style.display="none";updateProgress();window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
+</body>
+</html>
